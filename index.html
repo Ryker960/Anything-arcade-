@@ -24,7 +24,7 @@ html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#
 <a-scene background="color:#090719" renderer="colorManagement:true" vr-mode-ui="enabled:true">
 <a-entity light="type:ambient;intensity:1.1"></a-entity><a-entity light="type:point;color:#00eaff;intensity:2.2;distance:30" position="0 5 0"></a-entity><a-entity light="type:point;color:#ff00cc;intensity:2;distance:24" position="-7 4 -8"></a-entity>
 <a-entity id="rig" position="0 0 7">
-<a-camera id="camera" position="0 1.6 0" wasd-controls-enabled="false" raycaster="objects:.machine;far:30"></a-camera>
+<a-camera id="camera" position="0 1.6 0" wasd-controls-enabled="false" raycaster="objects:.machine;far:30" cursor="rayOrigin: mouse; fuse: false"></a-camera>
 <a-entity id="left" laser-controls="hand:left" raycaster="objects:.machine;far:5" arcade-move></a-entity>
 <a-entity id="right" laser-controls="hand:right" raycaster="objects:.machine;far:5" arcade-select></a-entity>
 </a-entity>
@@ -200,7 +200,7 @@ function joinRoom(){
 $('hostRoom').onclick=createRoom;$('joinRoom').onclick=joinRoom;$('leaveRoom').onclick=disconnectNet;
 
 function setScore(n){score=n;$('score').textContent=score;const best=Number(localStorage.getItem('anythingArcadeBest')||0);if(score>best)localStorage.setItem('anythingArcadeBest',score);}
-function enter(g){game=g;if(g.type==='lasertag'){ $('laserArena').setAttribute('visible',true);tagTime=60;tagHits=0;gameData={bots:Array.from(document.querySelectorAll('.tagbot')),timer:60}; }else{$('laserArena').setAttribute('visible',false)} gameRig.setAttribute('visible',true);$('status').textContent=g.name;$('gameTitle').setAttribute('value',g.name);$('gameInfo').setAttribute('value',g.desc+'\n\nTrigger: action  ·  B: exit');gameTick=0;setScore(0);initGame(g.type);const panel=$('gamePanel');if(panel&&panel.getObject3D('mesh'))panel.getObject3D('mesh').material.map=arcadeTexture;if(panel&&panel.getObject3D('mesh'))panel.getObject3D('mesh').material.needsUpdate=true}
+function enter(g){game=g;axis={x:0,y:0};turn=0;const p=rig.object3D.position,yaw=rig.object3D.rotation.y;gameRig.object3D.position.set(p.x-Math.sin(yaw)*.15,p.y-.65,p.z-Math.cos(yaw)*.15);gameRig.object3D.rotation.set(0,yaw,0);gameRig.setAttribute('visible',true);if(g.type==='lasertag'){$('laserArena').setAttribute('visible',true);tagTime=60;tagHits=0}else{$('laserArena').setAttribute('visible',false)}$('status').textContent=g.name;$('gameTitle').setAttribute('value',g.name);$('gameInfo').setAttribute('value',g.desc+'\n\nJoystick: aim / move  ·  PLAY / ACT: action  ·  B: exit');gameTick=0;setScore(0);initGame(g.type);paintArcade();const panel=$('gamePanel');if(panel&&panel.getObject3D('mesh')){panel.getObject3D('mesh').material.map=arcadeTexture;panel.getObject3D('mesh').material.needsUpdate=true}}
 function exit(){game=null;gameRig.setAttribute('visible',false);$('laserArena').setAttribute('visible',false);$('status').textContent='FREE PLAY'}
 function initGame(type){gameTick=0;gameData={x:0,y:0,ballX:0,ballY:0,vx:.035,vy:.04,player:0,rocks:[],dots:[],snake:[[0,0]],food:[3,2],dir:[1,0],bricks:[],aim:0,shots:0,hits:0,round:0,time:60,sequence:[2,1,3],seqStep:0,objects:[],pins:10,strokes:0,tries:0,ball:{x:0,y:0,vx:0,vy:0},targets:[],pucks:[],prizes:[],balance:0,combo:0,selected:0,phase:'ready',won:false,bots:[]};
 if(type==='lasertag'){gameData.bots=Array.from(document.querySelectorAll('.tagbot'));gameData.bots.forEach(b=>{b.object3D.visible=true;b.setAttribute('visible',true)});tagTime=60;tagHits=0;}
@@ -299,7 +299,7 @@ const scene=document.querySelector('a-scene'),touchControls=$('touchControls');
 function refreshInputMode(){const touch=window.matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);const inVR=scene&&scene.is('vr-mode');if(touchControls)touchControls.style.display=touch&&!inVR?'flex':'none'}
 setupTouchPad('movePad',(x,y)=>{axis={x,y}});
 setupTouchPad('turnPad',(x,y)=>{turn=x});
-$('touchAction').addEventListener('pointerdown',e=>{e.preventDefault();if(!active){$('welcome').style.display='none';active=true;return}if(game){action();return}const ray=cam.components.raycaster;const hits=ray&&ray.intersectedEls||[];if(hits.length){const target=hits[0];enter(games.find(g=>g.type===target.dataset.type)||games[0])}});
+$('touchAction').addEventListener('pointerdown',e=>{e.preventDefault();if(!active){$('welcome').style.display='none';active=true;return}if(game){action();return}const ray=cam.components.raycaster;const hits=ray&&ray.intersectedEls||[];if(hits.length){const target=hits[0];enter(games.find(g=>g.type===target.dataset.type)||games[0])}else{$('gameInfo').setAttribute('value','Look directly at an arcade screen, then tap PLAY / ACT.')}});
 if(scene){scene.addEventListener('enter-vr',refreshInputMode);scene.addEventListener('exit-vr',refreshInputMode);scene.addEventListener('loaded',refreshInputMode)}
 window.addEventListener('resize',refreshInputMode);refreshInputMode();
 
