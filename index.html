@@ -18,10 +18,10 @@ html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#
 <a-entity id="left" laser-controls="hand:left" raycaster="objects:.machine;far:5" arcade-move></a-entity>
 <a-entity id="right" laser-controls="hand:right" raycaster="objects:.machine;far:5" arcade-select></a-entity>
 </a-entity>
-<a-plane rotation="-90 0 0" width="32" height="90" color="#12152d" material="metalness:.25;roughness:.8"></a-plane>
+<a-plane rotation="-90 0 0" width="32" height="140" color="#12152d" material="metalness:.25;roughness:.8"></a-plane>
 <a-box position="0 -.08 0" width="28" height=".15" depth="28" color="#12152d"></a-box>
 <a-entity id="walls">
-<a-box position="0 3 -70" width="32" height="6" depth=".3" color="#171b42"></a-box><a-box position="-15.8 3 -28" width=".3" height="6" depth="84" color="#171b42"></a-box><a-box position="15.8 3 -28" width=".3" height="6" depth="84" color="#171b42"></a-box>
+<a-box position="0 3 -105" width="32" height="6" depth=".3" color="#171b42"></a-box><a-box position="-15.8 3 -45" width=".3" height="6" depth="120" color="#171b42"></a-box><a-box position="15.8 3 -45" width=".3" height="6" depth="120" color="#171b42"></a-box>
 <a-box position="0 5 -13.5" width="14" height=".12" depth=".12" color="#00eaff" material="emissive:#00eaff;emissiveIntensity:2"></a-box>
 <a-text value="ANYTHING ARCADE" position="0 4.1 -13.4" align="center" color="#ffffff" width="12"></a-text>
 </a-entity>
@@ -81,7 +81,19 @@ const games=[
 {name:'GUITAR HERO STYLE',label:'ROCK STAGE',color:'#ffbb33',desc:'Hit notes and build a streak.',type:'guitar'},
 {name:'GOLDEN TEE GOLF',label:'GOLF CHALLENGE',color:'#66cc66',desc:'Aim for the hole.',type:'golf'},
 {name:'TRANSFORMERS ARCADE',label:'ROBOT BLAST',color:'#4488ff',desc:'Defend the city.',type:'robots'},
-{name:'WORLD FOOTBALL PRO',label:'SOCCER SHOOTOUT',color:'#44dd88',desc:'Shoot for goal.',type:'soccer'}
+{name:'WORLD FOOTBALL PRO',label:'SOCCER SHOOTOUT',color:'#44dd88',desc:'Shoot for goal.',type:'soccer'},
+{name:'BOWLING LANES',label:'BOWLING',color:'#55ccff',desc:'Roll for strikes and spares.',type:'bowling'},
+{name:'GLOW MINI GOLF',label:'MINI GOLF',color:'#66ff99',desc:'Putt through neon obstacles.',type:'minigolf'},
+{name:'BILLIARDS',label:'POOL TABLE',color:'#22cc88',desc:'Sink balls into pockets.',type:'billiards'},
+{name:'SHUFFLEBOARD',label:'SHUFFLEBOARD',color:'#66ddff',desc:'Slide pucks into scoring zones.',type:'shuffleboard'},
+{name:'HUMAN CRANE',label:'HUMAN CRANE',color:'#ffbb55',desc:'Grab a giant virtual prize.',type:'humancrane'},
+{name:'ESCAPE ROOM',label:'ESCAPE CHALLENGE',color:'#bb88ff',desc:'Solve clues and unlock the exit.',type:'escape'},
+{name:'MULTIBALL',label:'MULTIBALL ARENA',color:'#ff66aa',desc:'Hit interactive wall targets.',type:'multiball'},
+{name:'CHALLENGE ROOM',label:'CHALLENGE ROOM',color:'#ff8844',desc:'Beat timed skill challenges.',type:'challenge'},
+{name:'GRAVITY ROPES',label:'ROPE COURSE',color:'#55ddff',desc:'Cross suspended bridges and obstacles.',type:'ropes'},
+{name:'VR EXPERIENCE POD',label:'VR ZONE',color:'#aa88ff',desc:'Choose a virtual reality experience.',type:'vrpod'},
+{name:'AVENGERS ZONE',label:'HERO CHALLENGE',color:'#ee3344',desc:'Take on a superhero-themed challenge.',type:'heroes'},
+{name:'ARCADE REDEMPTION',label:'TICKET COUNTER',color:'#ffdd44',desc:'Trade tickets for virtual prizes.',type:'redemption'}
 ];
 function cabinet(g,i){
  const col=i%4,row=Math.floor(i/4),x=(col-1.5)*5.3,z=-7.4-row*5.2;
@@ -135,7 +147,7 @@ function drawGame(){if(!game)return;let d=gameData,lines=[];
  if(game.type==='claw')lines=['PRIZE CLAW','Trigger to grab a prize','A lucky pull earns bonus tickets'];
  if(game.type==='secret')lines=['SECRET UFO','Trigger to zap UFOs','Bonus points for every hit'];
  if(game.type==='lasertag')lines=['LASER TAG','Training bots are glowing targets','Trigger to tag · B to exit'];
- if(game.type!=='lasertag'&&['coinpusher','emoji','galaxy','ghost','baseball','dino','dance','halo','basketball','skeeball','airhockey','hoops','prizedrop','crossy','fruit','kart','racing','cruisn','wheel','clown','connect4','jugs','fortune','keymaster','stacker','rings','zombie','rhythm','bike','guitar','golf','robots','soccer'].includes(game.type))lines=[game.name,'Use the joystick and trigger to play','Earn points and tickets!'];
+ if(game.type!=='lasertag'&&['coinpusher','emoji','galaxy','ghost','baseball','dino','dance','halo','basketball','skeeball','airhockey','hoops','prizedrop','crossy','fruit','kart','racing','cruisn','wheel','clown','connect4','jugs','fortune','keymaster','stacker','rings','zombie','rhythm','bike','guitar','golf','robots','soccer','bowling','minigolf','billiards','shuffleboard','humancrane','escape','multiball','challenge','ropes','vrpod','heroes','redemption'].includes(game.type))lines=[game.name,'Use the joystick and trigger to play','Earn points and tickets!'];
  $('gameInfo').setAttribute('value',lines.join('\n')+'\n\nStick: move  ·  Trigger: action  ·  B: exit');
 }
 function action(){if(!game)return;let d=gameData;if(game.type==='lasertag'){const bot=d.bots.find(b=>b.getAttribute('visible')!==false);if(bot){bot.setAttribute('visible',false);tagHits++;setScore(score+25);tickets+=5;localStorage.setItem('anythingArcadeTickets',tickets);refreshShop();$('gameInfo').setAttribute('value','TAG! +25 points, +5 tickets\\nBots tagged: '+tagHits+'\\nTrigger to fire · B to leave')}else{$('gameInfo').setAttribute('value','All training bots tagged!\\nYou earned '+(tagHits*5)+' tickets.')}return;}if(['flappy','whack','doodle','claw','secret','coinpusher','emoji','galaxy','ghost','baseball','dino','dance','halo','basketball','skeeball','airhockey','hoops','prizedrop','crossy','fruit','kart','racing','cruisn','wheel','clown','connect4','jugs','fortune','keymaster','stacker','rings','zombie','rhythm','bike','guitar','golf','robots','soccer'].includes(game.type)){setScore(score+(game.type==='claw'?20:10));tickets+=2;localStorage.setItem('anythingArcadeTickets',tickets);refreshShop();drawGame();return;} if(game.type==='invaders'||game.type==='asteroids'){if(d.rocks.length){d.rocks.pop();setScore(score+10)}else{setScore(score+5);d.rocks.push({x:0,y:0})}}
