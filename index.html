@@ -52,7 +52,7 @@ const games=[
 ];
 function cabinet(g,i){
  const col=i%4,row=Math.floor(i/4),x=(col-1.5)*5.3,z=-7.4-row*5.2;
- const e=document.createElement('a-entity');e.setAttribute('position',x+' 0 '+z);
+ const e=document.createElement('a-entity');e.setAttribute('position',g.type==='lasertag'?'0 0 -5':x+' 0 '+z);
  const body=document.createElement('a-box');body.setAttribute('position','0 1.25 0');body.setAttribute('width','1.65');body.setAttribute('height','2.5');body.setAttribute('depth','.9');body.setAttribute('color','#17172c');body.setAttribute('material','metalness:.5;roughness:.3');e.appendChild(body);
  const bezel=document.createElement('a-box');bezel.setAttribute('position','0 2.02 -.47');bezel.setAttribute('width','1.38');bezel.setAttribute('height','.9');bezel.setAttribute('depth','.08');bezel.setAttribute('color',g.color);bezel.setAttribute('material','emissive:'+g.color+';emissiveIntensity:.65');e.appendChild(bezel);
  const screen=document.createElement('a-plane');screen.setAttribute('position','0 2.02 -.525');screen.setAttribute('width','1.18');screen.setAttribute('height','.69');screen.setAttribute('color','#050817');screen.setAttribute('class','machine');screen.dataset.type=g.type;screen.dataset.name=g.name;screen.setAttribute('material','shader:flat');e.appendChild(screen);
