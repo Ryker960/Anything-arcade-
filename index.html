@@ -4,13 +4,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Anything Arcade VR</title>
 <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
-html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#welcome{position:fixed;z-index:10;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,#26346c,#090719);padding:20px}#welcome>div{max-width:520px}button{border:0;border-radius:12px;padding:13px 22px;font-weight:bold;font-size:18px;background:#00eaff;color:#061326}#hud{position:fixed;z-index:4;top:10px;left:10px;padding:9px 12px;border:1px solid #00eaff;border-radius:10px;background:#08051dcc;color:white;font-size:14px}#help{position:fixed;z-index:4;bottom:10px;left:10px;right:10px;text-align:center;color:#d9e8ff;font-size:12px;text-shadow:0 2px 4px #000;pointer-events:none}
+html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#welcome{position:fixed;z-index:10;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,#26346c,#090719);padding:20px}#welcome>div{max-width:520px}button{border:0;border-radius:12px;padding:13px 22px;font-weight:bold;font-size:18px;background:#00eaff;color:#061326}#hud{position:fixed;z-index:4;top:10px;left:10px;padding:9px 12px;border:1px solid #00eaff;border-radius:10px;background:#08051dcc;color:white;font-size:14px}#help{position:fixed;z-index:4;bottom:10px;left:10px;right:10px;text-align:center;color:#d9e8ff;font-size:12px;text-shadow:0 2px 4px #000;pointer-events:none}#multi{position:fixed;z-index:8;right:10px;top:58px;width:min(290px,calc(100vw - 20px));padding:12px;background:#100b28ed;border:1px solid #00eaff;border-radius:12px;color:white;font-size:13px}#multi input{box-sizing:border-box;width:100%;margin:5px 0;padding:9px;border-radius:8px;border:1px solid #56618c;background:#080719;color:white;font-size:16px}#multi button{font-size:13px;padding:9px 11px;margin:3px 2px}#netStatus{color:#9fffdc;margin:6px 0;min-height:18px}
 </style>
 </head>
 <body>
 <div id="welcome"><div><h1>🎮 ANYTHING ARCADE VR</h1><p>Explore a giant arcade inspired by Main Event: racing, sports, shooters, rhythm games, prize games and retro classics.</p><p><b>Quest:</b> left stick moves · right stick turns · trigger selects / fires.</p><button id="start">ENTER ARCADE</button></div></div>
-<div id="hud">SCORE <span id="score">0</span> · <span id="status">FREE PLAY</span></div><div id="help">Left joystick: move · Right joystick: turn · Aim at a cabinet and press trigger to play · Press B to leave a game</div>
+<div id="hud">SCORE <span id="score">0</span> · <span id="status">FREE PLAY</span></div>
+<div id="multi"><b>🌐 MULTIPLAYER</b><div id="netStatus">Not connected</div><input id="playerName" maxlength="14" placeholder="Your player name" value="Player"><button id="hostRoom">CREATE ROOM</button><input id="roomCode" maxlength="6" placeholder="6-character room code"><button id="joinRoom">JOIN ROOM</button><button id="leaveRoom">DISCONNECT</button><div id="roomInfo"></div></div><div id="help">Left joystick: move · Right joystick: turn · Aim at a cabinet and press trigger to play · Press B to leave a game</div>
 <a-scene background="color:#090719" renderer="colorManagement:true" vr-mode-ui="enabled:true">
 <a-entity light="type:ambient;intensity:1.1"></a-entity><a-entity light="type:point;color:#00eaff;intensity:2.2;distance:30" position="0 5 0"></a-entity><a-entity light="type:point;color:#ff00cc;intensity:2;distance:24" position="-7 4 -8"></a-entity>
 <a-entity id="rig" position="0 0 7">
@@ -36,6 +38,7 @@ html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#
 (()=> {
 const $=id=>document.getElementById(id), rig=$('rig'),cam=$('camera'),machines=$('machines'),gameRig=$('gameRig');
 let active=false,game=null,score=0,axis={x:0,y:0},turn=0,lastTurn=0,fire=false,gameTick=0;
+let netPeer=null,netConn=null,netHost=false,netRoom="",netPlayers={},netTimer=null,remoteEntities={},netConns={};
 const games=[
 {name:'PAC DOTS',label:'MAZE CHOMP',color:'#ffe600',desc:'Collect the dots! Avoid the roaming ghosts.',type:'dots'},
 {name:'SPACE RAIDERS',label:'ALIEN BLAST',color:'#00eaff',desc:'Shoot the descending alien invaders.',type:'invaders'},
@@ -123,6 +126,70 @@ function refreshShop(){ticketHud.textContent='🎟 TICKETS '+tickets;document.ge
 shop.onclick=()=>{refreshShop();board.style.display='block'};document.getElementById('closeShop').onclick=()=>board.style.display='none';
 function buy(cost,msg){if(tickets<cost){document.getElementById('shopMsg').textContent='Not enough tickets yet!';return false}tickets-=cost;localStorage.setItem('anythingArcadeTickets',tickets);refreshShop();document.getElementById('shopMsg').textContent=msg;return true}
 document.getElementById('buyTrail').onclick=()=>buy(50,'Neon trail unlocked!');document.getElementById('buyCrown').onclick=()=>buy(100,'Arcade crown unlocked!');document.getElementById('unlockSecret').onclick=()=>{if(buy(150,'Secret game unlocked!')){if(!games.some(g=>g.type==='secret')){games.push({name:'SECRET UFO',label:'UFO BONUS',color:'#aaffff',desc:'A hidden bonus challenge.',type:'secret'});cabinet(games[games.length-1],games.length-1)}}};
+
+
+function netStatus(t){const el=$('netStatus');if(el)el.textContent=t}
+function playerLabel(){return ($('playerName').value||'Player').trim().slice(0,14)||'Player'}
+function localNetState(){return {name:playerLabel(),x:rig.object3D.position.x,y:rig.object3D.position.y,z:rig.object3D.position.z,yaw:rig.object3D.rotation.y,game:game?game.name:'Arcade',score:score}}
+function roomCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function startNetLoop(){if(netTimer)clearInterval(netTimer);netTimer=setInterval(()=>{
+ if(!netPeer||!netPeer.open)return;
+ const me=localNetState();
+ if(netHost){
+  const players=Object.assign({host:me},netPlayers);
+  Object.values(netConns).forEach(c=>{if(c.open)c.send({kind:'players',players:players})});
+  renderRemotePlayers(players,'host');
+ }else if(netConn&&netConn.open){netConn.send({kind:'state',player:me})}
+},120)}
+function addRemotePlayer(id,p){
+ if(id==='host'&&netHost)return;
+ let e=remoteEntities[id];
+ if(!e){
+  e=document.createElement('a-entity');e.setAttribute('id','remote-'+id.replace(/[^a-z0-9]/gi,''));
+  const body=document.createElement('a-capsule');body.setAttribute('radius','.22');body.setAttribute('height','1.25');body.setAttribute('color','#ff55cc');body.setAttribute('material','emissive:#550044;emissiveIntensity:.35');e.appendChild(body);
+  const head=document.createElement('a-sphere');head.setAttribute('position','0 .82 0');head.setAttribute('radius','.22');head.setAttribute('color','#00eaff');e.appendChild(head);
+  const label=document.createElement('a-text');label.setAttribute('position','0 1.2 0');label.setAttribute('align','center');label.setAttribute('color','#ffffff');label.setAttribute('width','3');label.setAttribute('look-at','#camera');e.appendChild(label);
+  document.querySelector('a-scene').appendChild(e);remoteEntities[id]=e;
+ }
+ e.setAttribute('position',(Number(p.x)||0)+' '+(Number(p.y)||0)+' '+(Number(p.z)||0));
+ e.setAttribute('rotation','0 '+(-(Number(p.yaw)||0)*180/Math.PI)+' 0');
+ const label=e.querySelector('a-text');if(label)label.setAttribute('value',(p.name||'Player')+'\n'+(p.game||'Arcade')+' · '+(p.score||0));
+}
+function renderRemotePlayers(players,self){
+ const alive=new Set();
+ Object.keys(players||{}).forEach(id=>{if(id!==self){alive.add(id);addRemotePlayer(id,players[id])}});
+ Object.keys(remoteEntities).forEach(id=>{if(!alive.has(id)){remoteEntities[id].parentNode?.removeChild(remoteEntities[id]);delete remoteEntities[id]}});
+}
+function acceptNetConnection(c){
+ netConns[c.peer]=c;
+ c.on('data',msg=>{if(msg&&msg.kind==='state'&&msg.player){netPlayers[c.peer]=msg.player;const snapshot=Object.assign({host:localNetState()},netPlayers);Object.values(netConns).forEach(other=>{if(other.open)other.send({kind:'players',players:snapshot})});renderRemotePlayers(snapshot,'host')}});
+ c.on('close',()=>{delete netConns[c.peer];delete netPlayers[c.peer];const snapshot=Object.assign({host:localNetState()},netPlayers);Object.values(netConns).forEach(other=>{if(other.open)other.send({kind:'players',players:snapshot})});renderRemotePlayers(snapshot,'host')});
+}
+function disconnectNet(){
+ if(netTimer){clearInterval(netTimer);netTimer=null}
+ try{if(netConn)netConn.close();if(netPeer)netPeer.destroy()}catch(e){}
+ netPeer=null;netConn=null;netHost=false;netRoom='';netPlayers={};netConns={};
+ Object.keys(remoteEntities).forEach(id=>{remoteEntities[id].parentNode?.removeChild(remoteEntities[id]);delete remoteEntities[id]});
+ $('roomInfo').textContent='';netStatus('Not connected');
+}
+function createRoom(){
+ disconnectNet();if(typeof Peer==='undefined'){netStatus('Multiplayer library did not load. Refresh and try again.');return}
+ netHost=true;netRoom=roomCode();netStatus('Creating room...');
+ netPeer=new Peer('anythingarcade'+netRoom.toLowerCase());
+ netPeer.on('open',()=>{$('roomCode').value=netRoom;netStatus('Room is open! Waiting for players.');$('roomInfo').textContent='Share this code: '+netRoom;startNetLoop()});
+ netPeer.on('connection',acceptNetConnection);
+ netPeer.on('error',e=>netStatus('Connection error: '+(e.type||'try again')));
+}
+function joinRoom(){
+ disconnectNet();if(typeof Peer==='undefined'){netStatus('Multiplayer library did not load. Refresh and try again.');return}
+ const code=($('roomCode').value||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+ if(code.length!==6){netStatus('Enter the 6-character room code.');return}
+ netRoom=code;netStatus('Connecting to room...');
+ netPeer=new Peer();
+ netPeer.on('open',()=>{netConn=netPeer.connect('anythingarcade'+code,{reliable:true});netConn.on('open',()=>{netStatus('Connected to room '+code);$('roomInfo').textContent='You are in the arcade together.';startNetLoop()});netConn.on('data',msg=>{if(msg&&msg.kind==='players')renderRemotePlayers(msg.players,'guest')});netConn.on('error',()=>netStatus('Could not connect. Check the code.'));netConn.on('close',()=>netStatus('Host disconnected.'))});
+ netPeer.on('error',e=>netStatus(e.type==='peer-unavailable'?'Room not found. Check the code.':'Connection error: '+(e.type||'try again')));
+}
+$('hostRoom').onclick=createRoom;$('joinRoom').onclick=joinRoom;$('leaveRoom').onclick=disconnectNet;
 
 function setScore(n){score=n;$('score').textContent=score;const best=Number(localStorage.getItem('anythingArcadeBest')||0);if(score>best)localStorage.setItem('anythingArcadeBest',score);}
 function enter(g){game=g;if(g.type==='lasertag'){ $('laserArena').setAttribute('visible',true);tagTime=60;tagHits=0;gameData={bots:Array.from(document.querySelectorAll('.tagbot')),timer:60}; }else{$('laserArena').setAttribute('visible',false)} gameRig.setAttribute('visible',true);$('status').textContent=g.name;$('gameTitle').setAttribute('value',g.name);$('gameInfo').setAttribute('value',g.desc+'\n\nTrigger: action  ·  B: exit');gameTick=0;setScore(0);initGame(g.type);const panel=$('gamePanel');if(panel&&panel.getObject3D('mesh'))panel.getObject3D('mesh').material.map=arcadeTexture;if(panel&&panel.getObject3D('mesh'))panel.getObject3D('mesh').material.needsUpdate=true}
