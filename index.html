@@ -7,16 +7,24 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#welcome{position:fixed;z-index:10;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,#26346c,#090719);padding:20px}#welcome>div{max-width:520px}button{border:0;border-radius:12px;padding:13px 22px;font-weight:bold;font-size:18px;background:#00eaff;color:#061326}#hud{position:fixed;z-index:4;top:10px;left:10px;padding:9px 12px;border:1px solid #00eaff;border-radius:10px;background:#08051dcc;color:white;font-size:14px}#help{position:fixed;z-index:4;bottom:10px;left:10px;right:10px;text-align:center;color:#d9e8ff;font-size:12px;text-shadow:0 2px 4px #000;pointer-events:none}#multi{position:fixed;z-index:8;right:10px;top:58px;width:min(290px,calc(100vw - 20px));padding:12px;background:#100b28ed;border:1px solid #00eaff;border-radius:12px;color:white;font-size:13px}#multi input{box-sizing:border-box;width:100%;margin:5px 0;padding:9px;border-radius:8px;border:1px solid #56618c;background:#080719;color:white;font-size:16px}#multi button{font-size:13px;padding:9px 11px;margin:3px 2px}#netStatus{color:#9fffdc;margin:6px 0;min-height:18px}
+
+/* Touch controls are enabled by touch capability, not by VR-device guesses. */
+#touchControls{display:none;position:fixed;z-index:20;inset:auto 0 16px 0;justify-content:space-between;align-items:end;padding:0 16px;pointer-events:none;touch-action:none}
+.touchPad{width:118px;height:118px;border:2px solid #00eaffaa;border-radius:50%;background:#10152dcc;position:relative;pointer-events:auto;touch-action:none}
+.touchPad:after{content:"";position:absolute;width:42px;height:42px;left:36px;top:36px;border-radius:50%;background:#00eaffaa;border:2px solid white}
+#touchAction{pointer-events:auto;touch-action:none;border-radius:50%;width:76px;height:76px;padding:0;font-size:13px;margin:0 8px 18px;background:#ffcc33;color:#171020}
+.touchHint{position:absolute;bottom:126px;font-size:11px;color:white;text-shadow:0 1px 4px black;text-align:center;width:118px}
+@media (pointer:coarse){#touchControls{display:flex}#help{bottom:145px;font-size:11px}#multi{top:8px;right:8px;width:180px;padding:8px}#multi input{font-size:14px;padding:6px}#multi button{font-size:11px;padding:7px}}
 </style>
 </head>
 <body>
 <div id="welcome"><div><h1>🎮 ANYTHING ARCADE VR</h1><p>Explore a giant arcade inspired by Main Event: racing, sports, shooters, rhythm games, prize games and retro classics.</p><p><b>Quest:</b> left stick moves · right stick turns · trigger selects / fires.</p><button id="start">ENTER ARCADE</button></div></div>
 <div id="hud">SCORE <span id="score">0</span> · <span id="status">FREE PLAY</span></div>
-<div id="multi"><b>🌐 MULTIPLAYER</b><div id="netStatus">Not connected</div><input id="playerName" maxlength="14" placeholder="Your player name" value="Player"><button id="hostRoom">CREATE ROOM</button><input id="roomCode" maxlength="6" placeholder="6-character room code"><button id="joinRoom">JOIN ROOM</button><button id="leaveRoom">DISCONNECT</button><div id="roomInfo"></div></div><div id="help">Left joystick: move · Right joystick: turn · Aim at a cabinet and press trigger to play · Press B to leave a game</div>
+<div id="multi"><b>🌐 MULTIPLAYER</b><div id="netStatus">Not connected</div><input id="playerName" maxlength="14" placeholder="Your player name" value="Player"><button id="hostRoom">CREATE ROOM</button><input id="roomCode" maxlength="6" placeholder="6-character room code"><button id="joinRoom">JOIN ROOM</button><button id="leaveRoom">DISCONNECT</button><div id="roomInfo"></div></div><div id="touchControls"><div><div class="touchHint">MOVE</div><div id="movePad" class="touchPad"></div></div><button id="touchAction">PLAY / ACT</button><div><div class="touchHint">TURN</div><div id="turnPad" class="touchPad"></div></div></div><div id="help">Left joystick: move · Right joystick: turn · Aim at a cabinet and press trigger to play · Press B to leave a game</div>
 <a-scene background="color:#090719" renderer="colorManagement:true" vr-mode-ui="enabled:true">
 <a-entity light="type:ambient;intensity:1.1"></a-entity><a-entity light="type:point;color:#00eaff;intensity:2.2;distance:30" position="0 5 0"></a-entity><a-entity light="type:point;color:#ff00cc;intensity:2;distance:24" position="-7 4 -8"></a-entity>
 <a-entity id="rig" position="0 0 7">
-<a-camera id="camera" position="0 1.6 0" wasd-controls-enabled="false"></a-camera>
+<a-camera id="camera" position="0 1.6 0" wasd-controls-enabled="false" raycaster="objects:.machine;far:30"></a-camera>
 <a-entity id="left" laser-controls="hand:left" raycaster="objects:.machine;far:5" arcade-move></a-entity>
 <a-entity id="right" laser-controls="hand:right" raycaster="objects:.machine;far:5" arcade-select></a-entity>
 </a-entity>
@@ -273,6 +281,23 @@ if(earned){setScore(score+earned);tickets+=Math.max(1,Math.floor(earned/10));loc
 function selectFromRay(el){if(!active||game)return;const o=el.components.raycaster?.intersectedEls||[];if(o.length){const s=o[0];enter(games.find(g=>g.type===s.dataset.type)||games[0])}}
 AFRAME.registerComponent('arcade-move',{init(){this.el.addEventListener('thumbstickmoved',e=>{axis={x:e.detail.x,y:e.detail.y}});this.el.addEventListener('axismove',e=>{if(e.detail.axis)axis={x:e.detail.axis[0]||0,y:e.detail.axis[1]||0}})}});
 AFRAME.registerComponent('arcade-select',{init(){this.el.addEventListener('triggerdown',()=>{if(game)action();else selectFromRay(this.el)});this.el.addEventListener('bbuttondown',exit);this.el.addEventListener('thumbstickmoved',e=>turn=e.detail.x);this.el.addEventListener('axismove',e=>{if(e.detail.axis)turn=e.detail.axis[2]||e.detail.axis[0]||0})}});
+function setupTouchPad(id,onMove){
+ const pad=$(id);if(!pad)return;
+ let pointer=null;
+ function update(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/(r.width*.36),y=(e.clientY-cy)/(r.height*.36);const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}onMove(x,y)}
+ pad.addEventListener('pointerdown',e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);update(e)});
+ pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer)update(e)});
+ const end=e=>{if(e.pointerId===pointer){pointer=null;onMove(0,0)}};
+ pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+}
+const scene=document.querySelector('a-scene'),touchControls=$('touchControls');
+function refreshInputMode(){const touch=window.matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);const inVR=scene&&scene.is('vr-mode');if(touchControls)touchControls.style.display=touch&&!inVR?'flex':'none'}
+setupTouchPad('movePad',(x,y)=>{axis={x,y}});
+setupTouchPad('turnPad',(x,y)=>{turn=x});
+$('touchAction').addEventListener('pointerdown',e=>{e.preventDefault();if(!active){$('welcome').style.display='none';active=true;return}if(game){action();return}const ray=cam.components.raycaster;const hits=ray&&ray.intersectedEls||[];if(hits.length){const target=hits[0];enter(games.find(g=>g.type===target.dataset.type)||games[0])}});
+if(scene){scene.addEventListener('enter-vr',refreshInputMode);scene.addEventListener('exit-vr',refreshInputMode);scene.addEventListener('loaded',refreshInputMode)}
+window.addEventListener('resize',refreshInputMode);refreshInputMode();
+
 document.querySelectorAll('.machine').forEach(el=>el.addEventListener('click',()=>{if(active&&!game)enter(games.find(g=>g.type===el.dataset.type)||games[0])}));
 function updateGame(dt){if(game&&['escape','redemption','vrpod'].includes(game.type)){if(Math.abs(axis.x)>.6&&gameTick>180){gameData.selected=Math.max(1,Math.min(3,gameData.selected+(axis.x>0?1:-1)));if(game.type==='escape')gameData.selected=1+((gameData.selected+2)%3);gameTick=0;paintArcade()}}if(game&&['bowling','minigolf','billiards','shuffleboard','humancrane'].includes(game.type)){gameData.aim=Math.max(-1,Math.min(1,gameData.aim+axis.x*.0009*dt))}if(!game)return;gameTick+=dt;let d=gameData;
 if(game.type==='minigolf'||game.type==='billiards'||game.type==='shuffleboard'){let b=d.ball;b.x+=b.vx;b.y+=b.vy;b.vx*=.985;b.vy*=.985;if(Math.abs(b.y)>.85){b.vy*=-.65;b.y=Math.sign(b.y)*.85}if(b.x>.9){if(game.type==='minigolf'&&Math.abs(b.y)<.18){setScore(score+Math.max(10,100-d.strokes*10));tickets+=10;b.x=-.85;b.y=0;b.vx=0;b.vy=0;d.phase='holed';localStorage.setItem('anythingArcadeTickets',tickets);refreshShop()}else if(game.type==='billiards'){let t=d.targets.find(o=>o.alive);if(t){t.alive=false;setScore(score+20);tickets+=2;localStorage.setItem('anythingArcadeTickets',tickets);refreshShop()}b.x=-.65;b.y=0;b.vx=0;b.vy=0}else{setScore(score+Math.max(5,30-Math.round(Math.abs(b.y)*20)));b.x=-.85;b.y=0;b.vx=0;b.vy=0}}if(Math.hypot(b.vx,b.vy)<.003){b.vx=0;b.vy=0}paintArcade()}
