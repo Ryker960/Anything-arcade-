@@ -9,7 +9,7 @@
 html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#welcome{position:fixed;z-index:10;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,#26346c,#090719);padding:20px}#welcome>div{max-width:520px}button{border:0;border-radius:12px;padding:13px 22px;font-weight:bold;font-size:18px;background:#00eaff;color:#061326}#hud{position:fixed;z-index:4;top:10px;left:10px;padding:9px 12px;border:1px solid #00eaff;border-radius:10px;background:#08051dcc;color:white;font-size:14px}#help{position:fixed;z-index:4;bottom:10px;left:10px;right:10px;text-align:center;color:#d9e8ff;font-size:12px;text-shadow:0 2px 4px #000;pointer-events:none}#multi{position:fixed;z-index:8;right:10px;top:58px;width:min(290px,calc(100vw - 20px));padding:12px;background:#100b28ed;border:1px solid #00eaff;border-radius:12px;color:white;font-size:13px}#multi input{box-sizing:border-box;width:100%;margin:5px 0;padding:9px;border-radius:8px;border:1px solid #56618c;background:#080719;color:white;font-size:16px}#multi button{font-size:13px;padding:9px 11px;margin:3px 2px}#netStatus{color:#9fffdc;margin:6px 0;min-height:18px}
 
 /* Touch controls are enabled by touch capability, not by VR-device guesses. */
-#touchControls{display:none;position:fixed;z-index:20;inset:auto 0 16px 0;justify-content:space-between;align-items:end;padding:0 16px;pointer-events:none;touch-action:none}
+#touchControls{display:none;position:fixed;z-index:20;inset:auto 0 16px 0;justify-content:space-between;align-items:end;padding:0 16px;pointer-events:auto;touch-action:none}
 .touchPad{width:118px;height:118px;border:2px solid #00eaffaa;border-radius:50%;background:#10152dcc;position:relative;pointer-events:auto;touch-action:none}
 .touchPad:after{content:"";position:absolute;width:42px;height:42px;left:36px;top:36px;border-radius:50%;background:#00eaffaa;border:2px solid white}
 #touchAction{pointer-events:auto;touch-action:none;border-radius:50%;width:76px;height:76px;padding:0;font-size:13px;margin:0 8px 18px;background:#ffcc33;color:#171020}
@@ -284,11 +284,15 @@ AFRAME.registerComponent('arcade-select',{init(){this.el.addEventListener('trigg
 function setupTouchPad(id,onMove){
  const pad=$(id);if(!pad)return;
  let pointer=null;
- function update(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/(r.width*.36),y=(e.clientY-cy)/(r.height*.36);const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}onMove(x,y)}
- pad.addEventListener('pointerdown',e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);update(e)});
- pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer)update(e)});
+ function update(clientX,clientY){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(clientX-cx)/(r.width*.43),y=(clientY-cy)/(r.height*.43);const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}onMove(x,y)}
+ pad.addEventListener('pointerdown',e=>{e.preventDefault();pointer=e.pointerId;try{pad.setPointerCapture(pointer)}catch(_){}update(e.clientX,e.clientY)});
+ pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer){e.preventDefault();update(e.clientX,e.clientY)}});
  const end=e=>{if(e.pointerId===pointer){pointer=null;onMove(0,0)}};
- pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+ pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);pad.addEventListener('lostpointercapture',end);
+ pad.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];pointer='touch';update(t.clientX,t.clientY)},{passive:false});
+ pad.addEventListener('touchmove',e=>{if(pointer==='touch'){e.preventDefault();const t=e.changedTouches[0];update(t.clientX,t.clientY)}},{passive:false});
+ const stopTouch=()=>{if(pointer==='touch'){pointer=null;onMove(0,0)}};
+ pad.addEventListener('touchend',stopTouch,{passive:false});pad.addEventListener('touchcancel',stopTouch,{passive:false});
 }
 const scene=document.querySelector('a-scene'),touchControls=$('touchControls');
 function refreshInputMode(){const touch=window.matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);const inVR=scene&&scene.is('vr-mode');if(touchControls)touchControls.style.display=touch&&!inVR?'flex':'none'}
@@ -308,7 +312,7 @@ if(game.type==='ropes'){d.balance=Math.max(-1,Math.min(1,d.balance+axis.x*.018))
 if(['challenge','multiball','heroes'].includes(game.type)&&gameTick>1000){d.time--;gameTick=0;if(d.time<=0){$('gameInfo').setAttribute('value','TIME UP! Score: '+score);exit()}paintArcade()}
 if(game.type==='lasertag'&&gameTick>1000){tagTime--;gameTick=0;if(tagTime<=0){$('gameInfo').setAttribute('value','TIME UP! Bots tagged: '+tagHits);exit()}}
 if(game.type==='dots'&&Math.abs(axis.x)+Math.abs(axis.y)>.4&&gameTick>350){if(d.dots.length){d.dots.pop();setScore(score+1)}gameTick=0;drawGame()}if(game.type==='snake'&&gameTick>550){d.snake.push([...d.snake[d.snake.length-1]]);if(d.snake.length>12)d.snake.shift();setScore(score+1);gameTick=0;drawGame()}if(game.type==='blocks'&&gameTick>900){setScore(score+1);gameTick=0;drawGame()}if(game.type==='pong'&&gameTick>700){setScore(score+1);gameTick=0;drawGame()}}
-let prev=0;function loop(t){let dt=t-prev;prev=t;if(active&&!game&&Math.hypot(axis.x,axis.y)>.15){const yaw=rig.object3D.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),len=Math.max(1,Math.hypot(axis.x,axis.y)),spd=.005*Math.min(dt,40);rig.object3D.position.x+=(fx*(-axis.y/len)+rx*(axis.x/len))*spd;rig.object3D.position.z+=(fz*(-axis.y/len)+rz*(axis.x/len))*spd;rig.object3D.position.x=Math.max(-12,Math.min(12,rig.object3D.position.x));rig.object3D.position.z=Math.max(-12,Math.min(12,rig.object3D.position.z))}
+let prev=0;function loop(t){let dt=t-prev;prev=t;if(active&&!game&&Math.hypot(axis.x,axis.y)>.04){const yaw=rig.object3D.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),len=Math.max(1,Math.hypot(axis.x,axis.y)),spd=.012*Math.min(dt,40);rig.object3D.position.x+=(fx*(-axis.y/len)+rx*(axis.x/len))*spd;rig.object3D.position.z+=(fz*(-axis.y/len)+rz*(axis.x/len))*spd;rig.object3D.position.x=Math.max(-12,Math.min(12,rig.object3D.position.x));rig.object3D.position.z=Math.max(-12,Math.min(12,rig.object3D.position.z))}
  if(active&&Math.abs(turn)>.7&&t-lastTurn>260){rig.object3D.rotation.y-=Math.sign(turn)*Math.PI/6;lastTurn=t}
  updateGame(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
 $('start').onclick=()=>{$('welcome').style.display='none';active=true};
