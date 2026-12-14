@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Anything Arcade VR</title>
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<style>
+html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#welcome{position:fixed;z-index:10;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,#26346c,#090719);padding:20px}#welcome>div{max-width:520px}button{border:0;border-radius:12px;padding:13px 22px;font-weight:bold;font-size:18px;background:#00eaff;color:#061326}#hud{position:fixed;z-index:4;top:10px;left:10px;padding:9px 12px;border:1px solid #00eaff;border-radius:10px;background:#08051dcc;color:white;font-size:14px}#help{position:fixed;z-index:4;bottom:10px;left:10px;right:10px;text-align:center;color:#d9e8ff;font-size:12px;text-shadow:0 2px 4px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="welcome"><div><h1>🎮 ANYTHING ARCADE VR</h1><p>Explore the neon arcade, walk up to a cabinet and pull the trigger to play. Every cabinet has its own classic-style mini-game.</p><p><b>Quest:</b> left stick moves · right stick turns · trigger selects / fires.</p><button id="start">ENTER ARCADE</button></div></div>
+<div id="hud">SCORE <span id="score">0</span> · <span id="status">FREE PLAY</span></div><div id="help">Left joystick: move · Right joystick: turn · Aim at a cabinet and press trigger to play · Press B to leave a game</div>
+<a-scene background="color:#090719" renderer="colorManagement:true" vr-mode-ui="enabled:true">
+<a-entity light="type:ambient;intensity:1.1"></a-entity><a-entity light="type:point;color:#00eaff;intensity:2.2;distance:30" position="0 5 0"></a-entity><a-entity light="type:point;color:#ff00cc;intensity:2;distance:24" position="-7 4 -8"></a-entity>
+<a-entity id="rig" position="0 0 7">
+<a-camera id="camera" position="0 1.6 0" wasd-controls-enabled="false"></a-camera>
+<a-entity id="left" laser-controls="hand:left" raycaster="objects:.machine;far:5" arcade-move></a-entity>
+<a-entity id="right" laser-controls="hand:right" raycaster="objects:.machine;far:5" arcade-select></a-entity>
+</a-entity>
+<a-plane rotation="-90 0 0" width="28" height="28" color="#12152d" material="metalness:.25;roughness:.8"></a-plane>
+<a-box position="0 -.08 0" width="28" height=".15" depth="28" color="#12152d"></a-box>
+<a-entity id="walls">
+<a-box position="0 3 -13.8" width="28" height="6" depth=".3" color="#171b42"></a-box><a-box position="-13.8 3 0" width=".3" height="6" depth="28" color="#171b42"></a-box><a-box position="13.8 3 0" width=".3" height="6" depth="28" color="#171b42"></a-box>
+<a-box position="0 5 -13.5" width="14" height=".12" depth=".12" color="#00eaff" material="emissive:#00eaff;emissiveIntensity:2"></a-box>
+<a-text value="ANYTHING ARCADE" position="0 4.1 -13.4" align="center" color="#ffffff" width="12"></a-text>
+</a-entity>
+<a-entity id="machines"></a-entity>
+<a-entity id="gameRig" visible="false" position="0 0 0">
+<a-plane id="gamePanel" position="0 2.25 -3" width="3.5" height="2.15" color="#080b20" material="shader:flat"></a-plane>
+<a-text id="gameTitle" position="0 3.5 -2.98" align="center" color="#00eaff" width="5" value="GAME"></a-text>
+<a-text id="gameInfo" position="0 1 -2.98" align="center" color="#ffffff" width="4.2" value="Trigger to play"></a-text>
+</a-entity>
+</a-scene>
+<script>
+(()=> {
+const $=id=>document.getElementById(id), rig=$('rig'),cam=$('camera'),machines=$('machines'),gameRig=$('gameRig');
+let active=false,game=null,score=0,axis={x:0,y:0},turn=0,lastTurn=0,fire=false,gameTick=0;
+const games=[
+{name:'PAC DOTS',label:'MAZE CHOMP',color:'#ffe600',desc:'Collect the dots! Avoid the roaming ghosts.',type:'dots'},
+{name:'SPACE RAIDERS',label:'ALIEN BLAST',color:'#00eaff',desc:'Shoot the descending alien invaders.',type:'invaders'},
+{name:'SNAKE',label:'SNAKE CLASSIC',color:'#7cff00',desc:'Eat the glowing food and grow longer.',type:'snake'},
+{name:'PONG',label:'PONG DUEL',color:'#ff00cc',desc:'Move your paddle and bounce the ball.',type:'pong'},
+{name:'BRICK BREAKER',label:'BREAKOUT',color:'#ff7a00',desc:'Clear every brick with your bouncing ball.',type:'breakout'},
+{name:'BLOCK DROP',label:'TETRIS STYLE',color:'#b56bff',desc:'Fit falling blocks together. Move with the stick.',type:'blocks'},
+{name:'ASTEROIDS',label:'ASTEROID BLAST',color:'#ff5252',desc:'Blast the drifting space rocks.',type:'asteroids'}
+];
+function cabinet(g,i){
+ const col=i%4,row=Math.floor(i/4),x=(col-1.5)*5.3,z=-7.4-row*5.2;
+ const e=document.createElement('a-entity');e.setAttribute('position',x+' 0 '+z);
+ const body=document.createElement('a-box');body.setAttribute('position','0 1.25 0');body.setAttribute('width','1.65');body.setAttribute('height','2.5');body.setAttribute('depth','.9');body.setAttribute('color','#17172c');body.setAttribute('material','metalness:.5;roughness:.3');e.appendChild(body);
+ const bezel=document.createElement('a-box');bezel.setAttribute('position','0 2.02 -.47');bezel.setAttribute('width','1.38');bezel.setAttribute('height','.9');bezel.setAttribute('depth','.08');bezel.setAttribute('color',g.color);bezel.setAttribute('material','emissive:'+g.color+';emissiveIntensity:.65');e.appendChild(bezel);
+ const screen=document.createElement('a-plane');screen.setAttribute('position','0 2.02 -.525');screen.setAttribute('width','1.18');screen.setAttribute('height','.69');screen.setAttribute('color','#050817');screen.setAttribute('class','machine');screen.dataset.type=g.type;screen.dataset.name=g.name;screen.setAttribute('material','shader:flat');e.appendChild(screen);
+ const txt=document.createElement('a-text');txt.setAttribute('value',g.name);txt.setAttribute('position','0 2.02 -.54');txt.setAttribute('align','center');txt.setAttribute('color',g.color);txt.setAttribute('width','2.5');e.appendChild(txt);
+ const marquee=document.createElement('a-text');marquee.setAttribute('value',g.label);marquee.setAttribute('position','0 2.72 -.48');marquee.setAttribute('align','center');marquee.setAttribute('color',g.color);marquee.setAttribute('width','2.5');e.appendChild(marquee);
+ const deck=document.createElement('a-box');deck.setAttribute('position','0 .88 -.56');deck.setAttribute('width','1.25');deck.setAttribute('height','.13');deck.setAttribute('depth','.55');deck.setAttribute('color','#292b48');e.appendChild(deck);
+ const stick=document.createElement('a-sphere');stick.setAttribute('position','-.28 1 -.58');stick.setAttribute('radius','.09');stick.setAttribute('color',g.color);e.appendChild(stick);
+ const b=document.createElement('a-sphere');b.setAttribute('position','.22 1 -.58');b.setAttribute('radius','.09');b.setAttribute('color','#ff3366');e.appendChild(b);
+ const base=document.createElement('a-box');base.setAttribute('position','0 .18 0');base.setAttribute('width','1.5');base.setAttribute('height','.35');base.setAttribute('depth','.85');base.setAttribute('color','#080817');e.appendChild(base);
+ machines.appendChild(e);
+}
+games.forEach(cabinet);
+function setScore(n){score=n;$('score').textContent=score}
+function enter(g){game=g;gameRig.setAttribute('visible',true);$('status').textContent=g.name;$('gameTitle').setAttribute('value',g.name);$('gameInfo').setAttribute('value',g.desc+'\n\nTrigger: action  ·  B: exit');gameTick=0;setScore(0);initGame(g.type)}
+function exit(){game=null;gameRig.setAttribute('visible',false);$('status').textContent='FREE PLAY'}
+function initGame(type){gameTick=0;gameData={x:0,y:0,ballX:0,ballY:0,vx:.035,vy:.04,player:0,rocks:[],dots:[],snake:[[0,0]],food:[3,2],dir:[1,0],bricks:[]};
+ if(type==='invaders'||type==='asteroids'){for(let i=0;i<12;i++)gameData.rocks.push({x:Math.random()*16-8,y:Math.random()*8-4})}
+ if(type==='dots'){for(let x=-8;x<=8;x+=2)for(let y=-4;y<=4;y+=2)gameData.dots.push([x,y])}
+ if(type==='breakout'){for(let x=-7;x<=7;x+=2)for(let y=2;y<=4;y+=1)gameData.bricks.push([x,y])}
+ drawGame()}
+let gameData={};
+function drawGame(){if(!game)return;let d=gameData,lines=[];
+ if(game.type==='dots'){lines=['PAC DOTS','Use stick to move the chomper','Dots left: '+d.dots.length];}
+ if(game.type==='invaders')lines=['SPACE RAIDERS','Aim and trigger to shoot','Invaders remaining: '+d.rocks.length];
+ if(game.type==='snake')lines=['SNAKE','Use joystick to steer','Length: '+d.snake.length];
+ if(game.type==='pong')lines=['PONG','Stick up/down to move paddle','Keep the ball in play!'];
+ if(game.type==='breakout')lines=['BREAKOUT','Trigger to launch / hit ball','Bricks left: '+d.bricks.length];
+ if(game.type==='blocks')lines=['BLOCK DROP','Left/right moves · trigger drops','Rows cleared: '+Math.floor(score/10)];
+ if(game.type==='asteroids')lines=['ASTEROIDS','Trigger to fire · stick to steer','Rocks remaining: '+d.rocks.length];
+ $('gameInfo').setAttribute('value',lines.join('\n')+'\n\nStick: move  ·  Trigger: action  ·  B: exit');
+}
+function action(){if(!game)return;let d=gameData; if(game.type==='invaders'||game.type==='asteroids'){if(d.rocks.length){d.rocks.pop();setScore(score+10)}else{setScore(score+5);d.rocks.push({x:0,y:0})}}
+ else if(game.type==='breakout'){if(d.bricks.length){d.bricks.pop();setScore(score+5)}}
+ else if(game.type==='dots'){if(d.dots.length){d.dots.pop();setScore(score+1)}}
+ else if(game.type==='snake'){d.snake.push([...d.snake[d.snake.length-1]]);setScore(score+1)}
+ else if(game.type==='pong'){setScore(score+1)}
+ else if(game.type==='blocks'){setScore(score+10)}
+ drawGame()}
+function selectFromRay(el){if(!active||game)return;const o=el.components.raycaster?.intersectedEls||[];if(o.length){const s=o[0];enter(games.find(g=>g.type===s.dataset.type)||games[0])}}
+AFRAME.registerComponent('arcade-move',{init(){this.el.addEventListener('thumbstickmoved',e=>{axis={x:e.detail.x,y:e.detail.y}});this.el.addEventListener('axismove',e=>{if(e.detail.axis)axis={x:e.detail.axis[0]||0,y:e.detail.axis[1]||0}})}});
+AFRAME.registerComponent('arcade-select',{init(){this.el.addEventListener('triggerdown',()=>{if(game)action();else selectFromRay(this.el)});this.el.addEventListener('bbuttondown',exit);this.el.addEventListener('thumbstickmoved',e=>turn=e.detail.x);this.el.addEventListener('axismove',e=>{if(e.detail.axis)turn=e.detail.axis[2]||e.detail.axis[0]||0})}});
+document.querySelectorAll('.machine').forEach(el=>el.addEventListener('click',()=>{if(active&&!game)enter(games.find(g=>g.type===el.dataset.type)||games[0])}));
+function updateGame(dt){if(!game)return;gameTick+=dt;let d=gameData;
+ if(game.type==='dots'&&Math.abs(axis.x)+Math.abs(axis.y)>.4&&gameTick>350){if(d.dots.length){d.dots.pop();setScore(score+1)}gameTick=0;drawGame()}
+ if(game.type==='snake'&&gameTick>550){d.snake.push([d.snake[d.snake.length-1][0]+(axis.x>.3?1:axis.x<-.3?-1:0),d.snake[d.snake.length-1][1]+(axis.y>.3?1:axis.y<-.3?-1:0)]);if(d.snake.length>12)d.snake.shift();setScore(score+1);gameTick=0;drawGame()}
+ if(game.type==='blocks'&&gameTick>900){setScore(score+1);gameTick=0;drawGame()}
+ if(game.type==='pong'&&gameTick>700){setScore(score+1);gameTick=0;drawGame()}
+}
+let prev=0;function loop(t){let dt=t-prev;prev=t;if(active&&!game&&Math.hypot(axis.x,axis.y)>.15){const yaw=rig.object3D.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),len=Math.max(1,Math.hypot(axis.x,axis.y)),spd=.005*Math.min(dt,40);rig.object3D.position.x+=(fx*(-axis.y/len)+rx*(axis.x/len))*spd;rig.object3D.position.z+=(fz*(-axis.y/len)+rz*(axis.x/len))*spd;rig.object3D.position.x=Math.max(-12,Math.min(12,rig.object3D.position.x));rig.object3D.position.z=Math.max(-12,Math.min(12,rig.object3D.position.z))}
+ if(active&&Math.abs(turn)>.7&&t-lastTurn>260){rig.object3D.rotation.y-=Math.sign(turn)*Math.PI/6;lastTurn=t}
+ updateGame(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+$('start').onclick=()=>{$('welcome').style.display='none';active=true};
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='b')exit();if(e.key===' '&&game)action()});
+})();
+</script>
+</a-scene>
+</body></html>
