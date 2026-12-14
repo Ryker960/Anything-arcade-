@@ -9,7 +9,7 @@ html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#
 </style>
 </head>
 <body>
-<div id="welcome"><div><h1>🎮 ANYTHING ARCADE VR</h1><p>Explore the neon arcade, walk up to a cabinet and pull the trigger to play. Every cabinet has its own classic-style mini-game.</p><p><b>Quest:</b> left stick moves · right stick turns · trigger selects / fires.</p><button id="start">ENTER ARCADE</button></div></div>
+<div id="welcome"><div><h1>🎮 ANYTHING ARCADE VR</h1><p>Explore a giant arcade inspired by Main Event: racing, sports, shooters, rhythm games, prize games and retro classics.</p><p><b>Quest:</b> left stick moves · right stick turns · trigger selects / fires.</p><button id="start">ENTER ARCADE</button></div></div>
 <div id="hud">SCORE <span id="score">0</span> · <span id="status">FREE PLAY</span></div><div id="help">Left joystick: move · Right joystick: turn · Aim at a cabinet and press trigger to play · Press B to leave a game</div>
 <a-scene background="color:#090719" renderer="colorManagement:true" vr-mode-ui="enabled:true">
 <a-entity light="type:ambient;intensity:1.1"></a-entity><a-entity light="type:point;color:#00eaff;intensity:2.2;distance:30" position="0 5 0"></a-entity><a-entity light="type:point;color:#ff00cc;intensity:2;distance:24" position="-7 4 -8"></a-entity>
@@ -18,10 +18,10 @@ html,body{margin:0;background:#090719;color:white;font-family:Arial,sans-serif}#
 <a-entity id="left" laser-controls="hand:left" raycaster="objects:.machine;far:5" arcade-move></a-entity>
 <a-entity id="right" laser-controls="hand:right" raycaster="objects:.machine;far:5" arcade-select></a-entity>
 </a-entity>
-<a-plane rotation="-90 0 0" width="28" height="28" color="#12152d" material="metalness:.25;roughness:.8"></a-plane>
+<a-plane rotation="-90 0 0" width="32" height="90" color="#12152d" material="metalness:.25;roughness:.8"></a-plane>
 <a-box position="0 -.08 0" width="28" height=".15" depth="28" color="#12152d"></a-box>
 <a-entity id="walls">
-<a-box position="0 3 -13.8" width="28" height="6" depth=".3" color="#171b42"></a-box><a-box position="-13.8 3 0" width=".3" height="6" depth="28" color="#171b42"></a-box><a-box position="13.8 3 0" width=".3" height="6" depth="28" color="#171b42"></a-box>
+<a-box position="0 3 -70" width="32" height="6" depth=".3" color="#171b42"></a-box><a-box position="-15.8 3 -28" width=".3" height="6" depth="84" color="#171b42"></a-box><a-box position="15.8 3 -28" width=".3" height="6" depth="84" color="#171b42"></a-box>
 <a-box position="0 5 -13.5" width="14" height=".12" depth=".12" color="#00eaff" material="emissive:#00eaff;emissiveIntensity:2"></a-box>
 <a-text value="ANYTHING ARCADE" position="0 4.1 -13.4" align="center" color="#ffffff" width="12"></a-text>
 </a-entity>
@@ -48,7 +48,40 @@ const games=[
 {name:'WHACK-A-MOLE',label:'MOLE MAYHEM',color:'#ff66aa',desc:'Hit the targets before they hide.',type:'whack'},
 {name:'DOODLE JUMP',label:'DOODLE JUMP',color:'#ffee55',desc:'Bounce higher and higher.',type:'doodle'},
 {name:'CLAW MACHINE',label:'PRIZE CLAW',color:'#bb88ff',desc:'Try your luck at the prize claw.',type:'claw'},
-{name:'LASER TAG',label:'LASER TAG ARENA',color:'#ff3344',desc:'Enter the arena, tag the training bots, and beat the timer.',type:'lasertag'}
+{name:'LASER TAG',label:'LASER TAG ARENA',color:'#ff3344',desc:'Enter the arena, tag the training bots, and beat the timer.',type:'lasertag'},
+{name:'SPIDER-MAN COIN PUSHER',label:'COIN PUSHER',color:'#ee3344',desc:'Drop coins and push prizes.',type:'coinpusher'},
+{name:'EMOJI FRENZY',label:'EMOJI FRENZY',color:'#ffcc33',desc:'Match emoji targets.',type:'emoji'},
+{name:'GUARDIANS OF THE GALAXY',label:'GALAXY BLAST',color:'#aa66ff',desc:'Blast space targets.',type:'galaxy'},
+{name:'LUIGI’S MANSION ARCADE',label:'GHOST HUNT',color:'#33ff99',desc:'Catch spooky ghosts.',type:'ghost'},
+{name:'BOBBLEHEAD BASEBALL',label:'BASEBALL',color:'#ff8844',desc:'Swing for a home run.',type:'baseball'},
+{name:'JURASSIC PARK ARCADE',label:'DINO HUNTER',color:'#66dd44',desc:'Survive a dinosaur adventure.',type:'dino'},
+{name:'DANCE DANCE REVOLUTION',label:'DANCE STAGE',color:'#ff66cc',desc:'Hit the rhythm prompts.',type:'dance'},
+{name:'HALO: FIRETEAM RAVEN',label:'SPACE MARINES',color:'#66bbff',desc:'Defend the outpost.',type:'halo'},
+{name:'NBA JAM',label:'ARCADE BASKETBALL',color:'#ff9933',desc:'Shoot hoops.',type:'basketball'},
+{name:'SKEE-BALL',label:'SKEE-BALL',color:'#ffee55',desc:'Roll for high scores.',type:'skeeball'},
+{name:'AIR HOCKEY',label:'AIR HOCKEY',color:'#55ddff',desc:'Defend your goal.',type:'airhockey'},
+{name:'BASKETBALL HOOPS',label:'HOOP SHOT',color:'#ff8844',desc:'Make baskets.',type:'hoops'},
+{name:'PRIZE DROP',label:'PRIZE DROP',color:'#ff66aa',desc:'Aim for the jackpot.',type:'prizedrop'},
+{name:'CROSSY ROAD',label:'CROSS THE ROAD',color:'#aaff55',desc:'Dodge traffic.',type:'crossy'},
+{name:'FRUIT NINJA FX',label:'FRUIT SLICE',color:'#ff5533',desc:'Slice fruit targets.',type:'fruit'},
+{name:'MARIO KART ARCADE',label:'KART RACING',color:'#55dd55',desc:'Race to the finish.',type:'kart'},
+{name:'FAST & FURIOUS ARCADE',label:'STREET RACING',color:'#ff6633',desc:'Race through checkpoints.',type:'racing'},
+{name:'CRUIS’N BLAST',label:'ARCADE RACER',color:'#33ccff',desc:'Beat the race clock.',type:'cruisn'},
+{name:'BIG BASS WHEEL',label:'BONUS WHEEL',color:'#44ddaa',desc:'Spin for a ticket bonus.',type:'wheel'},
+{name:'DOWN THE CLOWN',label:'CLOWN KNOCKDOWN',color:'#ffcc44',desc:'Knock down targets.',type:'clown'},
+{name:'CONNECT 4 HOOPS',label:'HOOP CONNECT',color:'#ee66aa',desc:'Score hoops.',type:'connect4'},
+{name:'MILK JUG TOSS',label:'MILK JUG TOSS',color:'#eeeeff',desc:'Knock down the jugs.',type:'jugs'},
+{name:'WHEEL OF FORTUNE',label:'LUCKY WHEEL',color:'#ffdd44',desc:'Spin for points.',type:'fortune'},
+{name:'KEY MASTER',label:'KEY MASTER',color:'#55ffcc',desc:'Line up the key.',type:'keymaster'},
+{name:'STACKER',label:'STACKER',color:'#bb88ff',desc:'Stack moving blocks.',type:'stacker'},
+{name:'TICKET RING',label:'RING TOSS',color:'#66ddff',desc:'Toss rings at targets.',type:'rings'},
+{name:'ZOMBIE SNATCHER',label:'ZOMBIE SNATCHER',color:'#99dd55',desc:'Grab prizes.',type:'zombie'},
+{name:'PUMP IT UP',label:'RHYTHM FLOOR',color:'#ff55bb',desc:'Hit the rhythm arrows.',type:'rhythm'},
+{name:'SUPER BIKES',label:'MOTO RACE',color:'#55ccff',desc:'Race your bike.',type:'bike'},
+{name:'GUITAR HERO STYLE',label:'ROCK STAGE',color:'#ffbb33',desc:'Hit notes and build a streak.',type:'guitar'},
+{name:'GOLDEN TEE GOLF',label:'GOLF CHALLENGE',color:'#66cc66',desc:'Aim for the hole.',type:'golf'},
+{name:'TRANSFORMERS ARCADE',label:'ROBOT BLAST',color:'#4488ff',desc:'Defend the city.',type:'robots'},
+{name:'WORLD FOOTBALL PRO',label:'SOCCER SHOOTOUT',color:'#44dd88',desc:'Shoot for goal.',type:'soccer'}
 ];
 function cabinet(g,i){
  const col=i%4,row=Math.floor(i/4),x=(col-1.5)*5.3,z=-7.4-row*5.2;
@@ -102,9 +135,10 @@ function drawGame(){if(!game)return;let d=gameData,lines=[];
  if(game.type==='claw')lines=['PRIZE CLAW','Trigger to grab a prize','A lucky pull earns bonus tickets'];
  if(game.type==='secret')lines=['SECRET UFO','Trigger to zap UFOs','Bonus points for every hit'];
  if(game.type==='lasertag')lines=['LASER TAG','Training bots are glowing targets','Trigger to tag · B to exit'];
+ if(game.type!=='lasertag'&&['coinpusher','emoji','galaxy','ghost','baseball','dino','dance','halo','basketball','skeeball','airhockey','hoops','prizedrop','crossy','fruit','kart','racing','cruisn','wheel','clown','connect4','jugs','fortune','keymaster','stacker','rings','zombie','rhythm','bike','guitar','golf','robots','soccer'].includes(game.type))lines=[game.name,'Use the joystick and trigger to play','Earn points and tickets!'];
  $('gameInfo').setAttribute('value',lines.join('\n')+'\n\nStick: move  ·  Trigger: action  ·  B: exit');
 }
-function action(){if(!game)return;let d=gameData;if(game.type==='lasertag'){const bot=d.bots.find(b=>b.getAttribute('visible')!==false);if(bot){bot.setAttribute('visible',false);tagHits++;setScore(score+25);tickets+=5;localStorage.setItem('anythingArcadeTickets',tickets);refreshShop();$('gameInfo').setAttribute('value','TAG! +25 points, +5 tickets\\nBots tagged: '+tagHits+'\\nTrigger to fire · B to leave')}else{$('gameInfo').setAttribute('value','All training bots tagged!\\nYou earned '+(tagHits*5)+' tickets.')}return;}if(['flappy','whack','doodle','claw','secret'].includes(game.type)){setScore(score+(game.type==='claw'?20:10));tickets+=2;localStorage.setItem('anythingArcadeTickets',tickets);refreshShop();drawGame();return;} if(game.type==='invaders'||game.type==='asteroids'){if(d.rocks.length){d.rocks.pop();setScore(score+10)}else{setScore(score+5);d.rocks.push({x:0,y:0})}}
+function action(){if(!game)return;let d=gameData;if(game.type==='lasertag'){const bot=d.bots.find(b=>b.getAttribute('visible')!==false);if(bot){bot.setAttribute('visible',false);tagHits++;setScore(score+25);tickets+=5;localStorage.setItem('anythingArcadeTickets',tickets);refreshShop();$('gameInfo').setAttribute('value','TAG! +25 points, +5 tickets\\nBots tagged: '+tagHits+'\\nTrigger to fire · B to leave')}else{$('gameInfo').setAttribute('value','All training bots tagged!\\nYou earned '+(tagHits*5)+' tickets.')}return;}if(['flappy','whack','doodle','claw','secret','coinpusher','emoji','galaxy','ghost','baseball','dino','dance','halo','basketball','skeeball','airhockey','hoops','prizedrop','crossy','fruit','kart','racing','cruisn','wheel','clown','connect4','jugs','fortune','keymaster','stacker','rings','zombie','rhythm','bike','guitar','golf','robots','soccer'].includes(game.type)){setScore(score+(game.type==='claw'?20:10));tickets+=2;localStorage.setItem('anythingArcadeTickets',tickets);refreshShop();drawGame();return;} if(game.type==='invaders'||game.type==='asteroids'){if(d.rocks.length){d.rocks.pop();setScore(score+10)}else{setScore(score+5);d.rocks.push({x:0,y:0})}}
  else if(game.type==='breakout'){if(d.bricks.length){d.bricks.pop();setScore(score+5)}}
  else if(game.type==='dots'){if(d.dots.length){d.dots.pop();setScore(score+1)}}
  else if(game.type==='snake'){d.snake.push([...d.snake[d.snake.length-1]]);setScore(score+1)}
